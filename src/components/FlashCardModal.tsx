@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, ChevronLeft, ChevronRight, Volume2, Sparkles, CheckCircle2 } from 'lucide-react';
+import { X, ChevronLeft, ChevronRight, Volume2, Sparkles, CheckCircle2, HelpCircle } from 'lucide-react';
 import { FlashCardItem } from '../data/curriculumData';
 import { speakText, playCorrectSound } from '../utils/sound';
 
@@ -44,7 +44,9 @@ export const FlashCardModal: React.FC<FlashCardModalProps> = ({ topicTitle, flas
   };
 
   const readCard = () => {
-    const text = `${card.title}. ${card.subtitle}. หัวข้อสำคัญ: ${card.keyTerm}. ${card.content.join('. ')}`;
+    const text = isFlipped
+      ? `${card.title}. คำอธิบาย: ${card.content.join('. ')}. สรุปสำคัญ: ${card.keyTerm}`
+      : `${card.title}. แตะเพื่อพลิกดูเฉลยและคำอธิบาย`;
     speakText(text);
   };
 
@@ -75,7 +77,7 @@ export const FlashCardModal: React.FC<FlashCardModalProps> = ({ topicTitle, flas
         {/* 3D Smooth Flip Card Container */}
         <div className="p-6 sm:p-8 flex-1 flex flex-col items-center justify-center min-h-[320px]">
           <div
-            className="w-full h-[260px] cursor-pointer relative"
+            className="w-full h-[280px] cursor-pointer relative"
             style={{ perspective: '1000px' }}
             onClick={() => setIsFlipped(!isFlipped)}
           >
@@ -85,14 +87,14 @@ export const FlashCardModal: React.FC<FlashCardModalProps> = ({ topicTitle, flas
               }`}
               style={{ transformStyle: 'preserve-3d' }}
             >
-              {/* Front Side */}
+              {/* Front Side (Closed / Question Prompt - hides explanation/answer) */}
               <div
                 className="absolute inset-0 w-full h-full bg-white border-2 border-indigo-100 rounded-2xl p-6 flex flex-col justify-between shadow-indigo-100"
                 style={{ backfaceVisibility: 'hidden' }}
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full">
-                    {card.subtitle}
+                  <span className="text-xs font-bold px-3 py-1 bg-indigo-50 text-indigo-600 rounded-full flex items-center gap-1">
+                    <HelpCircle className="w-3.5 h-3.5" /> หัวข้อ / คำถามทบทวน
                   </span>
                   <div className="flex items-center gap-1">
                     {isMemorized && (
@@ -113,28 +115,27 @@ export const FlashCardModal: React.FC<FlashCardModalProps> = ({ topicTitle, flas
                   </div>
                 </div>
 
-                <div className="my-2 text-center">
-                  <h4 className="text-xl font-black text-slate-900 mb-3">{card.title}</h4>
-                  <ul className="space-y-1.5 text-xs sm:text-sm text-slate-600 text-left list-disc list-inside">
-                    {card.content.map((c, i) => (
-                      <li key={i}>{c}</li>
-                    ))}
-                  </ul>
+                <div className="my-auto text-center space-y-3 px-2">
+                  <div className="text-xs text-indigo-600 font-semibold uppercase tracking-wider">{card.subtitle}</div>
+                  <h4 className="text-xl sm:text-2xl font-black text-slate-900">{card.title}</h4>
+                  <p className="text-xs text-slate-400 italic">
+                    (เนื้อหาคำอธิบายและเฉลยถูกซ่อนไว้ • แตะการ์ดเพื่อพลิกดูเฉลย)
+                  </p>
                 </div>
 
-                <div className="text-center text-[11px] text-indigo-500 font-semibold">
-                  🔄 (แตะการ์ดเพื่อพลิกดูสรุปสาระสำคัญ)
+                <div className="text-center text-xs text-indigo-500 font-bold bg-indigo-50/80 py-2 rounded-xl">
+                  🔄 แตะเพื่อพลิกดูเฉลย / คำอธิบาย
                 </div>
               </div>
 
-              {/* Back Side */}
+              {/* Back Side (Revealed Answer & Explanation) */}
               <div
-                className="absolute inset-0 w-full h-full bg-gradient-to-br from-violet-900 to-indigo-900 border-2 border-violet-700 rounded-2xl p-6 flex flex-col justify-between text-white shadow-xl rotate-y-180"
+                className="absolute inset-0 w-full h-full bg-gradient-to-br from-violet-900 to-indigo-900 border-2 border-violet-700 rounded-2xl p-6 flex flex-col justify-between text-white shadow-xl rotate-y-180 overflow-y-auto"
                 style={{ backfaceVisibility: 'hidden' }}
               >
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold px-3 py-1 bg-violet-800 text-violet-200 rounded-full">
-                    สรุปสาระสำคัญ (Key Concept)
+                    ✅ เฉลย / คำอธิบายเนื้อหา
                   </span>
                   <button
                     onClick={(e) => {
@@ -148,14 +149,19 @@ export const FlashCardModal: React.FC<FlashCardModalProps> = ({ topicTitle, flas
                   </button>
                 </div>
 
-                <div className="my-auto text-center space-y-3">
-                  <h4 className="text-lg font-bold text-violet-100">{card.title}</h4>
-                  <div className="p-4 bg-violet-800/90 rounded-xl text-amber-300 text-sm sm:text-base font-black shadow-inner">
-                    ✨ {card.keyTerm}
+                <div className="my-2 space-y-2 text-left">
+                  <h4 className="text-base font-bold text-violet-100">{card.title}</h4>
+                  <ul className="space-y-1 text-xs text-violet-200 list-disc list-inside">
+                    {card.content.map((c, i) => (
+                      <li key={i}>{c}</li>
+                    ))}
+                  </ul>
+                  <div className="p-3 bg-violet-800/90 rounded-xl text-amber-300 text-xs font-black mt-2">
+                    📌 สรุป: {card.keyTerm}
                   </div>
                 </div>
 
-                <div className="text-center text-[11px] text-violet-300 font-semibold">
+                <div className="text-center text-[11px] text-violet-300 font-semibold pt-1">
                   🔄 (แตะการ์ดเพื่อพลิกกลับด้านหน้า)
                 </div>
               </div>
