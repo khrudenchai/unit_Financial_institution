@@ -16,13 +16,32 @@ export const GradedQuiz: React.FC<GradedQuizProps> = ({
   onCompleteQuiz,
   onBackToLesson,
 }) => {
+  // Randomize / shuffle questions and their options every time quiz starts
+  const [shuffledQuestions] = useState<Question[]>(() => {
+    const cloned = [...questions].sort(() => Math.random() - 0.5);
+    return cloned.map((q) => {
+      const indexedOptions = q.options.map((opt, i) => ({ opt, isCorrect: i === q.correctIndex }));
+      for (let i = indexedOptions.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [indexedOptions[i], indexedOptions[j]] = [indexedOptions[j], indexedOptions[i]];
+      }
+      const newOptions = indexedOptions.map((item) => item.opt);
+      const newCorrectIndex = indexedOptions.findIndex((item) => item.isCorrect);
+      return {
+        ...q,
+        options: newOptions,
+        correctIndex: newCorrectIndex,
+      };
+    });
+  });
+
   const [currentIdx, setCurrentIdx] = useState(0);
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
   const [score, setScore] = useState(0);
   const [showExplanation, setShowExplanation] = useState(false);
   const [isFinished, setIsFinished] = useState(false);
 
-  const q = questions[currentIdx];
+  const q = shuffledQuestions[currentIdx];
 
   const handleSelect = (idx: number) => {
     if (selectedOption !== null) return;
@@ -42,11 +61,11 @@ export const GradedQuiz: React.FC<GradedQuizProps> = ({
   const handleNext = () => {
     setSelectedOption(null);
     setShowExplanation(false);
-    if (currentIdx < questions.length - 1) {
+    if (currentIdx < shuffledQuestions.length - 1) {
       setCurrentIdx((prev) => prev + 1);
     } else {
       setIsFinished(true);
-      onCompleteQuiz(score + (selectedOption === q.correctIndex ? 0 : 0)); // score is already updated
+      onCompleteQuiz(score);
     }
   };
 
@@ -55,12 +74,12 @@ export const GradedQuiz: React.FC<GradedQuizProps> = ({
       <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-6">
         <div>
           <div className="text-xs font-bold text-indigo-600 uppercase tracking-wider">
-            แบบทดสอบเก็บคะแนนประจำหัวข้อ
+            แบบทดสอบเก็บคะแนนประจำหัวข้อ (สุ่มตัวเลือกและข้อคำถาม)
           </div>
           <h3 className="text-lg font-extrabold text-slate-900">{topicTitle}</h3>
         </div>
         <div className="px-3 py-1 bg-indigo-50 text-indigo-700 text-xs font-bold rounded-full">
-          ข้อที่ {currentIdx + 1} / {questions.length}
+          ข้อที่ {currentIdx + 1} / {shuffledQuestions.length}
         </div>
       </div>
 
@@ -135,7 +154,7 @@ export const GradedQuiz: React.FC<GradedQuizProps> = ({
                 onClick={handleNext}
                 className="py-3 px-6 rounded-xl bg-gradient-to-r from-indigo-600 to-violet-600 hover:from-indigo-700 hover:to-violet-700 text-white font-bold text-sm shadow-md shadow-indigo-200 transition-all flex items-center gap-2 cursor-pointer"
               >
-                <span>{currentIdx < questions.length - 1 ? 'ข้อถัดไป' : 'ดูผลคะแนนสรุป'}</span>
+                <span>{currentIdx < shuffledQuestions.length - 1 ? 'ข้อถัดไป' : 'ดูผลคะแนนสรุป'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             </div>
@@ -148,7 +167,7 @@ export const GradedQuiz: React.FC<GradedQuizProps> = ({
           </div>
           <h3 className="text-2xl font-black text-slate-900">ทำแบบทดสอบเสร็จสิ้นเรียบร้อย!</h3>
           <p className="text-base text-slate-600">
-            คะแนนที่คุณทำได้: <span className="font-black text-indigo-600 text-xl">{score} / {questions.length}</span>
+            คะแนนที่คุณทำได้: <span className="font-black text-indigo-600 text-xl">{score} / {shuffledQuestions.length}</span>
           </p>
           <div className="flex justify-center gap-4 pt-4">
             <button
